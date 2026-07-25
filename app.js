@@ -3750,12 +3750,20 @@ async function renderDates(){
       '<p style="text-align:center;padding:12px;color:#888780;font-size:12px">No matching transactions</p>' :
       (filtered.length===0 ? '<p style="text-align:center;padding:12px;color:#888780;font-size:12px">No transactions logged</p>' :
       filtered.map(t=>`<div class="tx-row">
-        <span class="cat-badge" style="background:${CC[t.cat]}22;color:${CC[t.cat]}">${t.cat}</span>
-        <span style="flex:1;font-size:12px;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.desc||'No description'}">${t.desc||'No description'}</span>
-        <span style="font-size:11px;color:#888780">${formatTime12h(t.time)}</span>
-        <span style="font-weight:700;font-size:13px;white-space:nowrap;color:#00E5FF">₹${Math.round(t.amount).toLocaleString()}</span>
-        <button class="btn btn-sm" onclick="openEditTx(${d},'${t.id}')" style="padding:2px 6px;font-size:10px" title="Edit"><i class="ti ti-edit"></i></button>
-        <button class="btn btn-danger" onclick="doDeleteTx(${d},'${t.id}')" style="padding:2px 6px;font-size:10px" title="Delete"><i class="ti ti-trash"></i></button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%">
+          <div style="display:flex;align-items:center;gap:6px;overflow:hidden;flex:1">
+            <span class="cat-badge" style="background:${CC[t.cat]}22;color:${CC[t.cat]};font-size:10px;padding:2px 8px;border-radius:12px;flex-shrink:0">${t.cat}</span>
+            <span style="font-size:12px;font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.desc||'No description'}">${t.desc||'No description'}</span>
+          </div>
+          <span style="font-weight:800;font-size:14px;color:#00E5FF;white-space:nowrap;flex-shrink:0;margin-left:auto">₹${Math.round(t.amount).toLocaleString()}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:2px">
+          <span style="font-size:11px;color:#94a3b8"><i class="ti ti-clock" style="font-size:10px;margin-right:2px"></i>${formatTime12h(t.time)}</span>
+          <div style="display:flex;align-items:center;gap:4px">
+            <button class="btn btn-sm" onclick="event.stopPropagation();openEditTx(${d},'${t.id}')" style="padding:3px 8px;font-size:11px;background:rgba(0,229,255,0.12);color:#00E5FF;border:1px solid rgba(0,229,255,0.3);border-radius:6px;cursor:pointer" title="Edit Transaction"><i class="ti ti-edit" style="font-size:11px"></i> Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();doDeleteTx(${d},'${t.id}')" style="padding:3px 8px;font-size:11px;border-radius:6px;cursor:pointer" title="Delete Transaction"><i class="ti ti-trash" style="font-size:11px"></i> Delete</button>
+          </div>
+        </div>
       </div>`).join(''));
 
     const now = new Date();
@@ -3881,6 +3889,8 @@ function openAddTx(day){
   document.getElementById('tx-amt-err').textContent='';
   document.getElementById('tx-time').value=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
   A.selCat='Grocery';renderPills('Grocery');
+  const delModalBtn = document.getElementById('tx-delete-modal-btn');
+  if(delModalBtn) delModalBtn.style.display = 'none';
   document.getElementById('m-tx').classList.remove('hidden');
   // Reset calculator when modal opens
   calcClear();
@@ -3901,6 +3911,8 @@ async function openEditTx(day,txId){
   document.getElementById('tx-time').value=t.time||'12:00';
   document.getElementById('tx-amt-err').textContent='';
   A.selCat=t.cat||'Grocery';renderPills(A.selCat);
+  const delModalBtn = document.getElementById('tx-delete-modal-btn');
+  if(delModalBtn) delModalBtn.style.display = 'inline-flex';
   document.getElementById('m-tx').classList.remove('hidden');
 }
 
@@ -3953,6 +3965,14 @@ async function doDeleteTx(day,txId){
   A.cache.transactions[k]=null; // force re-fetch
   await renderDates();
   await renderMonthSummary();
+}
+
+async function doDeleteTxFromModal(){
+  if(!A.editDay || !A.editTxId) return;
+  const day = A.editDay;
+  const txId = A.editTxId;
+  closeModal('m-tx');
+  await doDeleteTx(day, txId);
 }
 
 /* ════════════════════════════════════════════
