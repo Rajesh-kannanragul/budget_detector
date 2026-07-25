@@ -3224,3 +3224,121 @@ body.high-contrast-mode .btn {
   cursor: pointer !important;
   z-index: 1000 !important;
 }
+
+/* ── REDUCE ALL HEAVY ANIMATIONS ── */
+.bg-blob, .coin-anim, .loader-circle, .loader-circle-inner, .wave-hand {
+  animation: none !important;
+}
+
+.card:hover, .metric:hover, .month-card:hover, .btn:hover {
+  transform: translateY(-2px) !important;
+  transition: all 0.12s ease !important;
+}
+
+/* ── CLEAN MOBILE UI & RESPONSIVE IMPROVEMENTS ── */
+@media (max-width: 768px) {
+  .nav {
+    padding: 12px 14px !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    align-items: center !important;
+  }
+
+  .nav-tabs-container {
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    overflow-x: auto !important;
+    padding: 4px 0 !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .nav-tabs {
+    display: flex !important;
+    gap: 4px !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    padding: 4px !important;
+  }
+
+  .nav-tab {
+    padding: 6px 12px !important;
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .container {
+    padding: 16px 12px 60px 12px !important;
+  }
+
+  .dashboard-header {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
+  .g4, .g2, .g3 {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .months-grid-responsive {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .month-card {
+    padding: 12px 8px !important;
+  }
+
+  .metric {
+    padding: 16px !important;
+  }
+
+  .metric-val {
+    font-size: 20px !important;
+  }
+
+  /* Settings grid on mobile */
+  #pg-profile .container > div {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  #stg-sidebar-card {
+    position: static !important;
+    max-height: none !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    margin-bottom: 16px !important;
+  }
+
+  .stg-nav-btn {
+    padding: 8px 12px !important;
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .stg-card {
+    padding: 16px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .months-grid-responsive {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .logo {
+    font-size: 18px !important;
+  }
+
+  .btn {
+    padding: 10px 14px !important;
+    font-size: 12px !important;
+  }
+}
