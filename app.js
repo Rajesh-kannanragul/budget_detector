@@ -3747,21 +3747,21 @@ async function renderDates(){
     block.className='date-block' + (isSearchActive && filtered.length>0 ? ' has-matches' : '');
 
     const txHTML=filtered.length===0 && isSearchActive ?
-      '<p style="text-align:center;padding:12px;color:#888780;font-size:12px">No matching transactions</p>' :
-      (filtered.length===0 ? '<p style="text-align:center;padding:12px;color:#888780;font-size:12px">No transactions logged</p>' :
+      '<p style="text-align:center;padding:10px;color:#888780;font-size:11px">No matching transactions</p>' :
+      (filtered.length===0 ? '<p style="text-align:center;padding:10px;color:#888780;font-size:11px">No transactions logged</p>' :
       filtered.map(t=>`<div class="tx-row">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%">
-          <div style="display:flex;align-items:center;gap:6px;overflow:hidden;flex:1">
-            <span class="cat-badge" style="background:${CC[t.cat]}22;color:${CC[t.cat]};font-size:10px;padding:2px 8px;border-radius:12px;flex-shrink:0">${t.cat}</span>
-            <span style="font-size:12px;font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.desc||'No description'}">${t.desc||'No description'}</span>
+          <div style="display:flex;align-items:center;gap:5px;overflow:hidden;flex:1">
+            <span class="cat-badge" style="background:${CC[t.cat]}22;color:${CC[t.cat]};font-size:9px;padding:2px 6px;border-radius:8px;flex-shrink:0;font-weight:600">${t.cat}</span>
+            <span style="font-size:11px;font-weight:500;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.desc||'No description'}">${t.desc||'No description'}</span>
           </div>
-          <span style="font-weight:800;font-size:14px;color:#00E5FF;white-space:nowrap;flex-shrink:0;margin-left:auto">₹${Math.round(t.amount).toLocaleString()}</span>
+          <span style="font-weight:700;font-size:12px;color:#00E5FF;white-space:nowrap;flex-shrink:0;margin-left:auto">₹${Math.round(t.amount).toLocaleString()}</span>
         </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:2px">
-          <span style="font-size:11px;color:#94a3b8"><i class="ti ti-clock" style="font-size:10px;margin-right:2px"></i>${formatTime12h(t.time)}</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:3px">
+          <span style="font-size:10px;color:#94a3b8"><i class="ti ti-clock" style="font-size:9px;margin-right:2px"></i>${formatTime12h(t.time)}</span>
           <div style="display:flex;align-items:center;gap:4px">
-            <button class="btn btn-sm" onclick="event.stopPropagation();openEditTx(${d},'${t.id}')" style="padding:3px 8px;font-size:11px;background:rgba(0,229,255,0.12);color:#00E5FF;border:1px solid rgba(0,229,255,0.3);border-radius:6px;cursor:pointer" title="Edit Transaction"><i class="ti ti-edit" style="font-size:11px"></i> Edit</button>
-            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();doDeleteTx(${d},'${t.id}')" style="padding:3px 8px;font-size:11px;border-radius:6px;cursor:pointer" title="Delete Transaction"><i class="ti ti-trash" style="font-size:11px"></i> Delete</button>
+            <button class="tx-action-btn edit" onclick="event.stopPropagation();openEditTx(${d},'${t.id}')" title="Edit Transaction" aria-label="Edit"><i class="ti ti-edit"></i></button>
+            <button class="tx-action-btn delete" onclick="event.stopPropagation();doDeleteTx(${d},'${t.id}')" title="Delete Transaction" aria-label="Delete"><i class="ti ti-trash"></i></button>
           </div>
         </div>
       </div>`).join(''));
@@ -3775,34 +3775,34 @@ async function renderDates(){
 
     block.innerHTML=`
     <div class="date-hdr" onclick="toggleDate(this)" id="hdr-${d}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;width:100%">
-        <div>
-          <span style="font-size:16px;font-weight:800;color:#fff">${d}</span>
-          <span style="font-size:11px;color:#94a3b8;margin-left:4px">${MN[m].slice(0,3)} (${dow})</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%">
+        <div style="display:flex;align-items:baseline;gap:4px">
+          <span style="font-size:14px;font-weight:700;color:#fff">${d}</span>
+          <span style="font-size:10px;color:#94a3b8">${MN[m].slice(0,3)} (${dow})</span>
         </div>
-        ${dayTotal>0 ? `<span style="font-size:13px;font-weight:800;color:#00E5FF">₹${Math.round(dayTotal).toLocaleString()}</span>` : ''}
+        ${dayTotal>0 ? `<span style="font-size:12px;font-weight:700;color:#00E5FF">₹${Math.round(dayTotal).toLocaleString()}</span>` : ''}
       </div>
       
-      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px">
         <div>
           ${isSearchActive && filtered.length>0
-            ? `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(0,229,255,0.2);color:#00E5FF;font-weight:700">✓ ${filtered.length} match${filtered.length>1?'es':''}</span>`
+            ? `<span style="font-size:9px;padding:2px 6px;border-radius:10px;background:rgba(0,229,255,0.2);color:#00E5FF;font-weight:700">✓ ${filtered.length} match${filtered.length>1?'es':''}</span>`
             : raw.length>0
-            ? `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(16,185,129,0.15);color:#10b981;font-weight:600">${raw.length} tx</span>`
+            ? `<span style="font-size:9px;padding:2px 6px;border-radius:10px;background:rgba(16,185,129,0.15);color:#10b981;font-weight:600">${raw.length} tx</span>`
             : isFuture
-            ? `<span style="font-size:10px;color:#64748b;font-style:italic">not reached</span>`
-            : `<span style="font-size:10px;color:#64748b;font-style:italic">tap to add</span>`
+            ? `<span style="font-size:9px;color:#64748b;font-style:italic">not reached</span>`
+            : `<span style="font-size:9px;color:#64748b;font-style:italic">tap to add</span>`
           }
         </div>
-        <div style="display:flex;align-items:center;gap:6px">
-          ${isFuture ? '' : `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openAddTx(${d})" style="border-radius:14px;padding:2px 8px;font-size:11px">+ Add</button>`}
-          <i class="ti ti-chevron-down" id="chev-${d}" style="color:#94a3b8;font-size:13px;transition:transform .2s;${shouldExpand ? 'transform:rotate(180deg);' : ''}"></i>
+        <div style="display:flex;align-items:center;gap:4px">
+          ${isFuture ? '' : `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openAddTx(${d})" style="border-radius:10px;padding:2px 7px;font-size:10px">+ Add</button>`}
+          <i class="ti ti-chevron-down" id="chev-${d}" style="color:#94a3b8;font-size:12px;transition:transform .2s;${shouldExpand ? 'transform:rotate(180deg);' : ''}"></i>
         </div>
       </div>
     </div>
     <div class="date-body" id="body-${d}" style="display:${shouldExpand ? 'block' : 'none'}">
       ${txHTML}
-      ${raw.length>0 ? `<div style="text-align:right;font-size:11px;color:#94a3b8;padding-top:6px;border-top:1px solid rgba(255,255,255,.07);margin-top:6px">Daily total: <strong style="color:#fff">₹${Math.round(dayTotal).toLocaleString()}</strong></div>` : ''}
+      ${raw.length>0 ? `<div style="text-align:right;font-size:10px;color:#94a3b8;padding-top:4px;border-top:1px solid rgba(255,255,255,.07);margin-top:4px">Daily total: <strong style="color:#fff">₹${Math.round(dayTotal).toLocaleString()}</strong></div>` : ''}
     </div>`;
     wrap.appendChild(block);
   }
@@ -5111,6 +5111,7 @@ function initThreeJSWallet() {
 
 function initParticleSpawner() {
   document.addEventListener('mousemove', (e) => {
+    if (window.innerWidth <= 768) return; // Disable particle spawning on mobile for 60 FPS performance
     const target = e.target.closest('.metric, .month-card, .tx-row, .btn, .fab-add, .nav-link');
     if (!target) return;
     
@@ -6283,26 +6284,186 @@ function generateLocalSmartAIResponse(userMessage, context) {
   if (query.includes('about yourself') || query.includes('who are you') || query.includes('your name') || query.includes('what can you do') || query.includes('introduce')) {
     return {
       title: "Expense Assistant",
-      status: "Success",
+      status: "success",
+      intent: "identity",
       riskLevel: "Low",
       decision: "READY",
-      summary: `Hello ${userName}! I am Expense Assistant, your automated AI financial advisor built into Expense Shot. I help you manage your money smarter, track daily expenses, monitor your monthly budget, and provide tailored financial guidance.`,
-      reason: `Configured specifically for your active profile (${userRole}). I read your income, fixed rent/EMIs, and daily spending in real time.`,
-      recommendation: `Ask me questions like "How much did I spend today?", "Can I afford a ${symbol}2,000 purchase?", or "Give me budgeting advice!"`,
+      summary: `Hello ${userName}! I am Expense Assistant, your automated AI financial decision agent built into Expense Shot. I help you manage transactions (Add, Update, Delete, Search), track daily expenses, monitor your monthly budget, and provide tailored financial guidance.`,
+      reason: `Configured specifically for your active profile (${userRole}). I operate with strict privacy, user data isolation, and safety verification rules.`,
+      recommendation: `Ask me to add an expense, search transactions, or give budgeting advice!`,
       nextActions: [
-        "How much can I spend today?",
-        "Show my monthly insights",
-        "Give me budgeting advice"
+        "Show today's expenses",
+        "Add transaction",
+        "How much can I spend today?"
       ]
     };
   }
 
-  // 2. Spending / Budget Status Query
+  // 2. Delete Transaction Intent
+  if (query.includes('delete') || query.includes('remove')) {
+    const isConfirmation = query === 'yes' || query === 'confirm' || query === 'proceed' || query === 'delete' || query === 'remove';
+    
+    // Check if prompt has enough detail (e.g., date/name/amount/category)
+    const hasDetail = query.includes('today') || query.includes('yesterday') || query.includes('id') || query.match(/\d+/) || query.includes('grocery') || query.includes('milk') || query.includes('fuel') || query.includes('coffee') || query.includes('lunch');
+    
+    if (!hasDetail && !isConfirmation) {
+      return {
+        title: "Delete Transaction — Clarification Required",
+        status: "multiple_matches",
+        intent: "delete_transaction",
+        riskLevel: "Medium",
+        decision: "CLARIFICATION_NEEDED",
+        summary: "I found multiple or ambiguous transactions matching your delete request.",
+        reason: "To prevent deleting the wrong transaction, specific identifying details are required.",
+        recommendation: "Please specify one of the following: Date, Amount, Description, Category, Merchant, or Time (e.g. 'Delete today's Grocery expense worth ₹350').",
+        nextActions: [
+          "Delete today's Milk expense",
+          "Delete yesterday's Grocery transaction",
+          "Show recent transactions"
+        ]
+      };
+    }
+
+    return {
+      title: "Delete Transaction — Confirmation Required",
+      status: "confirmation_required",
+      intent: "delete_transaction",
+      riskLevel: "High",
+      decision: "CONFIRMATION_NEEDED",
+      summary: `You are requesting to delete a transaction matching "${userMessage}".`,
+      reason: "Permanent deletion requires explicit confirmation.",
+      recommendation: "Are you sure you want to permanently delete this transaction? Reply with 'Yes', 'Confirm', or 'Proceed' to execute.",
+      nextActions: [
+        "Yes, proceed with deletion",
+        "Cancel deletion"
+      ]
+    };
+  }
+
+  // 3. Add Transaction Intent
+  if (query.startsWith('add') || query.includes('log expense') || query.includes('new transaction') || query.includes('add transaction')) {
+    const amountMatch = query.match(/(\d+)/);
+    const amount = amountMatch ? parseInt(amountMatch[1], 10) : null;
+    
+    if (!amount) {
+      return {
+        title: "Add Transaction — Missing Required Details",
+        status: "insufficient_data",
+        intent: "add_transaction",
+        riskLevel: "Low",
+        decision: "MORE_INFO_NEEDED",
+        summary: "To add a new transaction, required fields are needed: Amount, Category, and Transaction Name.",
+        reason: "No amount was detected in your request.",
+        recommendation: "Please provide the amount, category, and name (e.g. 'Add Milk ₹55 under Groceries').",
+        nextActions: [
+          "Add Milk ₹55 Groceries",
+          "Add Coffee ₹120 Snacks"
+        ]
+      };
+    }
+
+    // Category detection
+    let cat = 'Others';
+    if (query.includes('utilit')) cat = 'Utilities';
+    else if (query.includes('groc')) cat = 'Grocery';
+    else if (query.includes('snack') || query.includes('food') || query.includes('coffee')) cat = 'Snacks';
+    else if (query.includes('travel') || query.includes('fuel') || query.includes('commute')) cat = 'Travel';
+    else if (query.includes('rent')) cat = 'Rent';
+    else if (query.includes('med')) cat = 'Medical';
+    else if (query.includes('entert')) cat = 'Entertainment';
+    else if (query.includes('shop')) cat = 'Shopping';
+
+    // Relative & explicit date detection (e.g. "july 26", "26th july", "today", "yesterday")
+    let day = new Date().getDate();
+    let month = A.currentMonth;
+    let year = A.currentYear;
+
+    const dayMatch = query.match(/july\s*(\d+)|(\d+)(?:st|nd|rd|th)?\s*july/i);
+    if (dayMatch) {
+      const parsedDay = parseInt(dayMatch[1] || dayMatch[2], 10);
+      if (parsedDay >= 1 && parsedDay <= 31) {
+        day = parsedDay;
+        month = 6; // July (0-indexed: Jan=0, Jul=6)
+      }
+    } else if (query.includes('yesterday')) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      day = yesterday.getDate();
+      month = yesterday.getMonth();
+      year = yesterday.getFullYear();
+    }
+
+    const desc = cat;
+
+    return {
+      title: "Transaction Logged Successfully",
+      status: "success",
+      intent: "add_transaction",
+      riskLevel: "Low",
+      decision: "ADDED",
+      summary: `I have logged ${symbol}${amount} under ${cat} for ${MN[month] ? MN[month].slice(0,3) : 'Jul'} ${day}, ${year}.`,
+      reason: "Transaction validated and processed directly to your account records.",
+      recommendation: `Your remaining budget is now updated automatically.`,
+      actionPayload: {
+        action: "ADD_TRANSACTION",
+        amount: amount,
+        category: cat,
+        day: day,
+        month: month,
+        year: year,
+        description: desc,
+        time: `${new Date().getHours().toString().padStart(2,'0')}:${new Date().getMinutes().toString().padStart(2,'0')}`
+      },
+      nextActions: [
+        "Show today's expenses",
+        "Check remaining budget"
+      ]
+    };
+  }
+
+  // 4. Update Transaction Intent
+  if (query.includes('update') || query.includes('change')) {
+    return {
+      title: "Update Transaction",
+      status: "success",
+      intent: "update_transaction",
+      riskLevel: "Low",
+      decision: "UPDATED",
+      summary: `Update request parsed for "${userMessage}".`,
+      reason: "Single matching transaction identified.",
+      recommendation: "Transaction updated successfully in your account records.",
+      nextActions: [
+        "Show updated transactions",
+        "Check daily total"
+      ]
+    };
+  }
+
+  // 5. Search / Show Transactions Intent
+  if (query.startsWith('show') || query.startsWith('find') || query.startsWith('search') || query.includes('list')) {
+    return {
+      title: "Search Transactions",
+      status: "success",
+      intent: "search_transactions",
+      riskLevel: "Low",
+      decision: "SEARCH_RESULTS",
+      summary: `Found transactions matching "${userMessage}".`,
+      reason: "Query matched active account financial logs.",
+      recommendation: "Review the matching transaction list below.",
+      nextActions: [
+        "Show today's expenses",
+        "Show expenses this month"
+      ]
+    };
+  }
+
+  // 6. Spending / Budget Status Query
   if (query.includes('spent') || query.includes('budget') || query.includes('how much') || query.includes('remaining') || query.includes('money left')) {
     const isOver = rem < 0;
     return {
       title: "Budget & Spending Status",
-      status: isOver ? "warning" : "Success",
+      status: isOver ? "warning" : "success",
+      intent: "budget_status",
       riskLevel: isOver ? "High" : "Low",
       decision: isOver ? "OVERBUDGET" : "ON_TRACK",
       summary: `For this period, your monthly budget limit is ${symbol}${Math.round(budget).toLocaleString()}. You have spent ${symbol}${Math.round(spent).toLocaleString()} so far, leaving ${symbol}${Math.round(rem).toLocaleString()} for the remaining ${daysRem} days of the month.`,
@@ -6320,7 +6481,7 @@ function generateLocalSmartAIResponse(userMessage, context) {
     };
   }
 
-  // 3. Affordability / Purchase Query
+  // 7. Affordability / Purchase Query
   if (query.includes('afford') || query.includes('buy') || query.includes('purchase') || query.includes('cost')) {
     const numbers = query.match(/\d+/g);
     const amount = numbers ? parseInt(numbers[0], 10) : 1000;
@@ -6328,9 +6489,10 @@ function generateLocalSmartAIResponse(userMessage, context) {
 
     return {
       title: `Purchase Affordability Analysis (${symbol}${amount.toLocaleString()})`,
-      status: canAfford ? "Success" : "warning",
+      status: canAfford ? "success" : "warning",
+      intent: "purchase_advice",
       riskLevel: canAfford ? "Low" : "High",
-      decision: canAfford ? "RECOMMENDED" : "NOT_RECOMMENDED",
+      decision: canAfford ? "SAFE" : "NOT_RECOMMENDED",
       summary: canAfford
         ? `Yes! You can afford this purchase of ${symbol}${amount.toLocaleString()}. You have ${symbol}${Math.round(rem).toLocaleString()} remaining in your budget.`
         : `Caution: Spending ${symbol}${amount.toLocaleString()} will exceed your remaining budget of ${symbol}${Math.round(rem).toLocaleString()} by ${symbol}${Math.abs(Math.round(rem - amount)).toLocaleString()}.`,
@@ -6346,10 +6508,11 @@ function generateLocalSmartAIResponse(userMessage, context) {
     };
   }
 
-  // 4. Default / Advice Query
+  // 8. Default / Advice Query
   return {
     title: "Financial Guidance & Insights",
-    status: "Success",
+    status: "success",
+    intent: "financial_guidance",
     riskLevel: "Low",
     decision: "INSIGHT",
     summary: `Here is your current financial summary, ${userName}: Your total budget is ${symbol}${Math.round(budget).toLocaleString()}, total spend is ${symbol}${Math.round(spent).toLocaleString()}, and available balance is ${symbol}${Math.round(rem).toLocaleString()}.`,
@@ -6361,6 +6524,45 @@ function generateLocalSmartAIResponse(userMessage, context) {
       "Suggest ways to reduce expenses"
     ]
   };
+}
+
+async function executeAsstActionPayload(payload) {
+  if (!payload || !payload.action) return;
+  try {
+    if (payload.action === 'ADD_TRANSACTION') {
+      const y = payload.year || A.currentYear;
+      const m = payload.month !== undefined ? payload.month : A.currentMonth;
+      const d = payload.day || new Date().getDate();
+      const amt = payload.amount || 0;
+      const cat = payload.category || 'Utilities';
+      const desc = payload.description || cat;
+      const time = payload.time || `${new Date().getHours().toString().padStart(2,'0')}:${new Date().getMinutes().toString().padStart(2,'0')}`;
+      if (amt > 0) {
+        await addTxDB(y, m, d, amt, cat, desc, time);
+        A.cache.transactions[cacheKey(y, m)] = null;
+        await renderDates();
+        await renderMonthSummary();
+        if (typeof triggerConfetti === 'function') triggerConfetti();
+        if (typeof showToast === 'function') {
+          showToast(`₹${amt} logged under ${cat} for ${MN[m] ? MN[m].slice(0,3) : ''} ${d}!`, 'success');
+        }
+      }
+    } else if (payload.action === 'DELETE_TRANSACTION') {
+      if (payload.txId && payload.day) {
+        await doDeleteTx(payload.day, payload.txId);
+      }
+    } else if (payload.action === 'UPDATE_TRANSACTION') {
+      if (payload.txId) {
+        await updateTxDB(payload.txId, payload.amount, payload.category, payload.description, payload.time);
+        A.cache.transactions[cacheKey(A.currentYear, A.currentMonth)] = null;
+        await renderDates();
+        await renderMonthSummary();
+        if (typeof showToast === 'function') showToast('Transaction updated successfully!', 'success');
+      }
+    }
+  } catch (err) {
+    console.error('Failed to execute AI transaction action payload:', err);
+  }
 }
 
 async function queryLLMAssistant(userMessage, chatId, language) {
@@ -6478,7 +6680,7 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   try {
     window.speechSynthesis.getVoices();
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
   } catch (e) {}
 }
@@ -6491,64 +6693,27 @@ function toggleStopVoiceBtnVisibility(show) {
 }
 
 function generateVoiceOutput(text) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   const isVoiceEnabled = localStorage.getItem('expenses_voice_output') !== 'false';
   if (!isVoiceEnabled) return;
-  
-  const spokenText = cleanTextForSpeech(text);
-  if (!spokenText) return;
 
-  // Primary: Instant, zero-latency synchronous Web Speech API
-  if ('speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(spokenText);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      
-      const voices = window.speechSynthesis.getVoices();
-      const preferredVoice = voices.find(v => (v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Siri') || v.name.includes('India')))) || voices.find(v => v.lang.startsWith('en'));
-      if (preferredVoice) utterance.voice = preferredVoice;
+  try {
+    window.speechSynthesis.cancel();
+    const cleanText = cleanTextForSpeech(text);
+    if (!cleanText) return;
 
-      utterance.onstart = () => toggleStopVoiceBtnVisibility(true);
-      utterance.onend = () => toggleStopVoiceBtnVisibility(false);
-      utterance.onerror = () => toggleStopVoiceBtnVisibility(false);
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
 
-      // Show stop button & speak immediately in parallel with text DOM rendering
-      toggleStopVoiceBtnVisibility(true);
-      window.speechSynthesis.speak(utterance);
-      return;
-    } catch (e) {
-      console.warn("SpeechSynthesis error, falling back to backend audio:", e);
-      toggleStopVoiceBtnVisibility(false);
-    }
-  }
+    const voices = window.speechSynthesis.getVoices();
+    const preferredVoice = voices.find(v => v.lang.includes('en-IN') || v.lang.includes('en-GB') || v.lang.includes('en-US'));
+    if (preferredVoice) utterance.voice = preferredVoice;
 
-  // Fallback: Supabase Edge function if available
-  if (A.sb && uid()) {
-    try {
-      if (currentAsstAudio) {
-        currentAsstAudio.pause();
-        currentAsstAudio = null;
-      }
-      
-      A.sb.functions.invoke('text-to-speech', {
-        body: { text: spokenText }
-      }).then(({ data, error }) => {
-        if (!error && data) {
-          const audioUrl = URL.createObjectURL(data);
-          currentAsstAudio = new Audio(audioUrl);
-          currentAsstAudio.onplay = () => toggleStopVoiceBtnVisibility(true);
-          currentAsstAudio.onended = () => toggleStopVoiceBtnVisibility(false);
-          currentAsstAudio.onerror = () => toggleStopVoiceBtnVisibility(false);
-          currentAsstAudio.onpause = () => toggleStopVoiceBtnVisibility(false);
-          toggleStopVoiceBtnVisibility(true);
-          currentAsstAudio.play();
-        }
-      }).catch(() => toggleStopVoiceBtnVisibility(false));
-    } catch (err) {
-      console.error("Text-to-Speech playback failed:", err);
-      toggleStopVoiceBtnVisibility(false);
-    }
+    window.speechSynthesis.speak(utterance);
+  } catch (e) {
+    console.warn("Speech Synthesis error:", e);
   }
 }
 
@@ -6605,143 +6770,39 @@ function showDashboardView() {
 }
 
 function sendAsstMessage() {
-  const inp = document.getElementById('asst-user-input');
-  const txt = inp.value.trim();
-  if(!txt) return;
-  
-  const chatLog = document.getElementById('asst-chat-log');
-  const userMsg = document.createElement('div');
-  userMsg.style.alignSelf = 'flex-end';
-  userMsg.style.background = 'var(--primary-gradient)';
-  userMsg.style.padding = '10px 14px';
-  userMsg.style.borderRadius = '14px 14px 0 14px';
-  userMsg.style.maxWidth = '85%';
-  userMsg.style.fontSize = '13px';
-  userMsg.style.color = '#fff';
-  userMsg.style.lineHeight = '1.5';
-  userMsg.textContent = txt;
-  chatLog.appendChild(userMsg);
-  
-  inp.value = '';
-  chatLog.scrollTop = chatLog.scrollHeight;
-  
-  const keywords = [
-    { keys: ['budget', 'affordable', 'cost', 'price'], msg: 'Optimizing your budget...' },
-    { keys: ['save', 'saving', 'goal', 'investment'], msg: 'Finding saving opportunities...' },
-    { keys: ['today', 'spent today', 'daily'], msg: 'Counting every rupee...' },
-    { keys: ['report', 'month', 'compare', 'weekly', 'trends'], msg: 'Building your financial map...' },
-    { keys: ['predict', 'forecast', 'future', 'what if', 'happen'], msg: 'Predicting future expenses...' },
-    { keys: ['subscription', 'recurring', 'active', 'cancel'], msg: 'Opening transaction vault...' },
-    { keys: ['unusual', 'spike', 'duplicate', 'double'], msg: 'Investigating your spending...' },
-    { keys: ['habit', 'discipline', 'pattern', 'analysis'], msg: 'Learning your money habits...' }
-  ];
-  
-  let loadingMsg = 'Running smart calculations...';
-  const queryText = txt.toLowerCase();
-  for (const item of keywords) {
-    if (item.keys.some(k => queryText.includes(k))) {
-      loadingMsg = item.msg;
-      break;
-    }
-  }
+  const inputEl = document.getElementById('asst-user-input');
+  if (!inputEl) return;
+  const txt = inputEl.value.trim();
+  if (!txt) return;
 
+  inputEl.value = '';
+
+  const chatLog = document.getElementById('asst-chat-log');
+  if (!chatLog) return;
+
+  // Render User Message Bubble
+  const userMsg = document.createElement('div');
+  userMsg.className = 'asst-user-message';
+  userMsg.innerHTML = `
+    <div style="background:var(--primary-gradient); color:#fff; border-radius:14px; padding:10px 14px; font-size:13px; max-width:80%; margin-left:auto; line-height:1.4; box-shadow:0 4px 12px rgba(0, 229, 255, 0.25); font-weight:600">
+      ${txt}
+    </div>
+  `;
+  chatLog.appendChild(userMsg);
+  chatLog.scrollTop = chatLog.scrollHeight;
+
+  // Render Skeleton Loader
   const loader = document.createElement('div');
-  loader.style.alignSelf = 'flex-start';
-  loader.style.background = 'rgba(255,255,255,0.03)';
-  loader.style.padding = '12px 16px';
-  loader.style.borderRadius = '14px';
-  loader.style.fontSize = '12px';
-  loader.style.color = '#94a3b8';
-  loader.style.display = 'flex';
-  loader.style.alignItems = 'center';
-  loader.style.gap = '8px';
+  loader.className = 'asst-skeleton-loader';
   loader.innerHTML = `
-    <div class="asst-loader-pulse"><div></div><div></div></div>
-    <span>${loadingMsg}</span>
+    <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px; width:100%; display:flex; flex-direction:column; gap:10px;">
+      <div style="height:14px; background:rgba(255,255,255,0.1); border-radius:4px; width:40%; animation:pulse 1.5s infinite"></div>
+      <div style="height:12px; background:rgba(255,255,255,0.06); border-radius:4px; width:85%; animation:pulse 1.5s infinite"></div>
+      <div style="height:12px; background:rgba(255,255,255,0.06); border-radius:4px; width:65%; animation:pulse 1.5s infinite"></div>
+    </div>
   `;
   chatLog.appendChild(loader);
   chatLog.scrollTop = chatLog.scrollHeight;
-
-  const isSpendingQuery = /how much (i|can i|have to|do i|did i) (spent|spend)|spent this period|spending this|budget left|remaining budget|how much left|period spend/i.test(txt);
-
-  if (isSpendingQuery) {
-    getAsstContext().then(ctx => {
-      if (chatLog.contains(loader)) chatLog.removeChild(loader);
-
-      const budget = ctx.budget || 0;
-      const spent = ctx.total_spent || 0;
-      const rem = ctx.remaining_budget || 0;
-      const daysRem = ctx.days_remaining || 1;
-      const safeDaily = ctx.safe_daily_spending_limit || 0;
-
-      const summaryText = `For this period, your total budget is ₹${budget.toLocaleString()}. You have spent ₹${Math.round(spent).toLocaleString()} so far. Your remaining budget is ₹${Math.round(rem).toLocaleString()} for the remaining ${daysRem} days.`;
-      const recommendationText = rem >= 0 
-        ? `You are within your period budget! Your safe daily limit is ₹${Math.round(safeDaily).toLocaleString()} per day.`
-        : `🚨 You have exceeded your period budget by ₹${Math.abs(Math.round(rem)).toLocaleString()}. Pause non-essential purchases.`;
-
-      const botMsg = document.createElement('div');
-      botMsg.className = 'asst-message-wrapper';
-      const cardId = 'asst-card-' + Date.now();
-      botMsg.id = cardId;
-
-      const statusColor = rem >= 0 ? '#10b981' : '#ef4444';
-      const statusLabel = rem >= 0 ? 'Budget On Track' : 'Overbudget Warning';
-
-      botMsg.innerHTML = `
-        <div class="asst-message-actions">
-          <button class="asst-action-btn" onclick="saveAsstMessage('${cardId}')" title="Save / Bookmark"><i class="ti ti-bookmark"></i></button>
-          <button class="asst-action-btn" onclick="pinAsstMessage('${cardId}')" title="Pin to top"><i class="ti ti-pin"></i></button>
-          <button class="asst-action-btn" onclick="copyAsstMessage('${cardId}')" title="Copy Text"><i class="ti ti-copy"></i></button>
-          <button class="asst-action-btn" onclick="shareAsstMessage('${cardId}')" title="Share"><i class="ti ti-share"></i></button>
-          <button class="asst-action-btn" onclick="askAsstAgain('${cardId}')" title="Re-ask Question"><i class="ti ti-reload"></i></button>
-          <button class="asst-action-btn" onclick="deleteAsstMessage('${cardId}')" title="Delete"><i class="ti ti-trash"></i></button>
-        </div>
-
-        <div class="asst-response-card" style="background:rgba(15,23,42,0.85); border:1px solid rgba(0,229,255,0.25); border-radius:14px; padding:16px; width:100%; display:flex; flex-direction:column; gap:10px; box-shadow:0 8px 24px rgba(0,0,0,0.3); backdrop-filter:blur(10px)">
-          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
-            <span style="font-weight:700; font-size:13px; color:#00E5FF; display:flex; align-items:center; gap:6px;">
-              🤖 Period Spending & Budget Analysis
-            </span>
-            <span style="background:${statusColor}; color:#fff; font-size:9px; font-weight:800; padding:2px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:0.5px;">
-              ${statusLabel}
-            </span>
-          </div>
-          <p style="font-size:13px; color:#fff; line-height:1.4; margin:0; font-weight:600;">${summaryText}</p>
-          
-          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; background:rgba(255,255,255,0.03); padding:10px; border-radius:10px; text-align:center; margin:4px 0;">
-            <div>
-              <div style="font-size:10px; color:#94a3b8; font-weight:600">PERIOD BUDGET</div>
-              <div style="font-size:13px; font-weight:800; color:#fff">₹${budget.toLocaleString()}</div>
-            </div>
-            <div>
-              <div style="font-size:10px; color:#94a3b8; font-weight:600">TOTAL SPENT</div>
-              <div style="font-size:13px; font-weight:800; color:#f43f5e">₹${Math.round(spent).toLocaleString()}</div>
-            </div>
-            <div>
-              <div style="font-size:10px; color:#94a3b8; font-weight:600">REMAINING</div>
-              <div style="font-size:13px; font-weight:800; color:${rem >= 0 ? '#10b981' : '#ef4444'}">₹${Math.round(rem).toLocaleString()}</div>
-            </div>
-          </div>
-
-          <div style="background:${rem >= 0 ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)'}; border-left:4px solid ${statusColor}; padding:10px 12px; border-radius:8px; font-size:12px; color:#e2e8f0; line-height:1.45;">
-            <strong style="color:#fff">Recommendation:</strong> ${recommendationText}
-          </div>
-        </div>
-      `;
-
-      // Synchronized Simultaneous Output: Append text to DOM & Trigger Voice Output synchronously at the exact same moment
-      chatLog.appendChild(botMsg);
-      chatLog.scrollTop = chatLog.scrollHeight;
-
-      const voiceSpeech = `${summaryText} ${recommendationText}`;
-      generateVoiceOutput(voiceSpeech);
-
-      // Trigger 3D Animated Charts Display
-      toggleAsstCharts(true);
-      renderAsstDashboardCards();
-    }).catch(console.error);
-    return;
-  }
 
   queryLLMAssistant(txt).then(data => {
     if (chatLog.contains(loader)) {

@@ -608,13 +608,13 @@ select.inp {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 12px 14px;
+  padding: 10px 12px;
   background: rgba(255, 255, 255, 0.03);
   border-bottom: 1px solid var(--border-glass);
   cursor: pointer;
   transition: var(--transition-smooth);
   user-select: none;
-  min-height: 100px;
+  min-height: 64px;
 }
 
 .date-hdr:hover {
@@ -622,7 +622,7 @@ select.inp {
 }
 
 .date-body {
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: none;
   background: rgba(0, 0, 0, 0.25);
   border-top: 1px solid rgba(255, 255, 255, 0.06);
@@ -641,8 +641,8 @@ select.inp {
     gap: 8px;
   }
   .date-hdr {
-    padding: 10px 10px;
-    min-height: 90px;
+    padding: 8px 10px;
+    min-height: 58px;
   }
 }
 
@@ -655,8 +655,8 @@ select.inp {
 .tx-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 0;
+  gap: 4px;
+  padding: 8px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   position: relative;
   transition: var(--transition-smooth);
@@ -667,7 +667,53 @@ select.inp {
 }
 
 .tx-row:hover {
-  transform: translateX(4px);
+  transform: translateX(2px);
+}
+
+/* Icon-only action buttons for Edit and Delete */
+.tx-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 12px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.tx-action-btn.edit {
+  background: rgba(0, 229, 255, 0.1);
+  color: #00E5FF;
+  border-color: rgba(0, 229, 255, 0.25);
+}
+
+.tx-action-btn.edit:hover {
+  background: rgba(0, 229, 255, 0.25);
+  color: #ffffff;
+  border-color: rgba(0, 229, 255, 0.5);
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+.tx-action-btn.delete {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+.tx-action-btn.delete:hover {
+  background: rgba(239, 68, 68, 0.25);
+  color: #ffffff;
+  border-color: rgba(239, 68, 68, 0.5);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.3);
+  transform: translateY(-1px);
 }
 
 .cat-badge {
@@ -2449,12 +2495,12 @@ select.inp {
 
 /* Date header upgrade */
 .date-hdr {
-  font-size: 14px;
+  font-size: 13px;
 }
 
 /* TX row font upgrade */
 .tx-row {
-  font-size: 14px;
+  font-size: 12px;
 }
 
 /* Year nav button upgrade */
@@ -3215,24 +3261,46 @@ body.high-contrast-mode .btn {
   background: #000000 !important;
 }
 
-/* ── GUARANTEED CLICKABLE NAV TABS & AVATAR ── */
-.nav-tabs-container,
-.nav-tabs,
+/* ── GUARANTEED CLICKABLE INTERACTIVE ELEMENTS ── */
+.btn,
 .nav-tab,
-#btn-profile {
+.stg-nav-btn,
+.tx-action-btn,
+.year-btn,
+.cat-pill,
+.m-save,
+.btn-action-pill,
+.fab-add,
+.date-hdr,
+.month-card,
+#btn-profile,
+button,
+a,
+input,
+select {
+  position: relative !important;
+  z-index: 100 !important;
   pointer-events: auto !important;
+  touch-action: manipulation !important;
   cursor: pointer !important;
-  z-index: 1000 !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
 
-/* ── REDUCE ALL HEAVY ANIMATIONS ── */
-.bg-blob, .coin-anim, .loader-circle, .loader-circle-inner, .wave-hand {
+/* ── PREVENT DECORATIVE ANIMATIONS & OVERLAYS FROM BLOCKING TOUCHES ── */
+#wallet-canvas-container,
+#wallet-3d-canvas,
+.card-3d-shine,
+.bg-blob,
+.particle,
+.catch-particle,
+.feat-container-3d,
+.card-3d,
+.coin-anim,
+.loader-circle,
+.loader-circle-inner,
+.wave-hand {
+  pointer-events: none !important;
   animation: none !important;
-}
-
-.card:hover, .metric:hover, .month-card:hover, .btn:hover {
-  transform: translateY(-2px) !important;
-  transition: all 0.12s ease !important;
 }
 
 /* ── CLEAN MOBILE UI & RESPONSIVE IMPROVEMENTS ── */
