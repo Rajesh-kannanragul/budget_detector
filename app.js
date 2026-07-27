@@ -4464,6 +4464,7 @@ var CatchGame = {
 };
 
 /* ════════════════════════════════════════════
+/* ════════════════════════════════════════════
    ONBOARDING TUTORIAL TOUR ENGINE
    ════════════════════════════════════════════ */
 let currentTutorialStep = 0;
@@ -4508,6 +4509,11 @@ const tutorialSteps = [
     targetId: 'tab-profile',
     title: 'Configure Profile & SMS Alerts',
     body: 'Use this Profile Section tab at the top center of the page to enter your Phone Number, upload a Profile Picture, and configure SMS notifications.'
+  },
+  {
+    targetId: 'tab-assistant',
+    title: 'AI Expense Assistant',
+    body: 'Chat with your AI assistant to analyze spending trends, ask budget advice, or get automated financial recommendations.'
   }
 ];
 
@@ -4537,28 +4543,69 @@ function startTutorial(force = false) {
 
 function positionTutorialBox(target) {
   try {
-    const rect = target.getBoundingClientRect();
     const box = document.getElementById('tutorial-box');
     const arrow = document.getElementById('tutorial-arrow');
-    if (!box || !arrow) return;
+    if (!box || !target) return;
 
-    const boxWidth = box.offsetWidth;
-    const boxHeight = box.offsetHeight;
+    const rect = target.getBoundingClientRect();
+    const isMobile = window.innerWidth <= 768;
+    box.style.position = 'fixed';
 
-    // Position box relative to target center
-    let left = rect.left + rect.width / 2 - boxWidth / 2;
-    let top = rect.bottom + 12;
+    const boxWidth = box.offsetWidth || Math.min(340, window.innerWidth - 32);
+    const boxHeight = box.offsetHeight || 180;
 
-    // Keep inside viewport bounds
-    left = Math.max(16, Math.min(window.innerWidth - boxWidth - 16, left));
+    if (isMobile) {
+      // Mobile positioning: Keep inside view bounds, anchor safely above/below target
+      let top;
+      if (rect.top > window.innerHeight / 2) {
+        // Target is in lower half -> position box above target
+        top = Math.max(16, rect.top - boxHeight - 16);
+      } else {
+        // Target is in upper half -> position box below target
+        top = Math.min(window.innerHeight - boxHeight - 16, Math.max(16, rect.bottom + 16));
+      }
 
-    // Position arrow horizontally relative to target center
-    let arrowLeft = rect.left + rect.width / 2 - left - 8;
-    arrowLeft = Math.max(15, Math.min(boxWidth - 25, arrowLeft));
-    arrow.style.left = arrowLeft + 'px';
+      let left = Math.max(16, (window.innerWidth - boxWidth) / 2);
+      box.style.top = top + 'px';
+      box.style.left = left + 'px';
+      box.style.zIndex = '20005';
+      if (arrow) arrow.style.display = 'none';
+    } else {
+      // Desktop positioning
+      let left = rect.left + rect.width / 2 - boxWidth / 2;
+      let top = rect.bottom + 12;
 
-    box.style.top = top + 'px';
-    box.style.left = left + 'px';
+      // Flip above if target is near bottom edge
+      if (top + boxHeight > window.innerHeight - 20 && rect.top > boxHeight + 20) {
+        top = rect.top - boxHeight - 12;
+        if (arrow) {
+          arrow.style.top = 'auto';
+          arrow.style.bottom = '-8px';
+          arrow.style.borderWidth = '8px 8px 0 8px';
+          arrow.style.borderColor = 'rgba(10, 15, 30, 0.95) transparent transparent transparent';
+        }
+      } else {
+        if (arrow) {
+          arrow.style.top = '-8px';
+          arrow.style.bottom = 'auto';
+          arrow.style.borderWidth = '0 8px 8px 8px';
+          arrow.style.borderColor = 'transparent transparent rgba(10, 15, 30, 0.95) transparent';
+        }
+      }
+
+      left = Math.max(16, Math.min(window.innerWidth - boxWidth - 16, left));
+
+      if (arrow) {
+        let arrowLeft = rect.left + rect.width / 2 - left - 8;
+        arrowLeft = Math.max(15, Math.min(boxWidth - 25, arrowLeft));
+        arrow.style.display = 'block';
+        arrow.style.left = arrowLeft + 'px';
+      }
+
+      box.style.top = top + 'px';
+      box.style.left = left + 'px';
+      box.style.zIndex = '20005';
+    }
   } catch (e) {
     console.warn("positionTutorialBox failed safely:", e);
   }
@@ -4582,32 +4629,46 @@ function showTutorialStep(index) {
     
     if (target) {
       target.classList.add('tutorial-highlight');
-      positionTutorialBox(target);
       
+      // Scroll target into view nicely
+      target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+
       const box = document.getElementById('tutorial-box');
       if (box) {
-        box.querySelector('.tutorial-title').textContent = step.title;
-        box.querySelector('.tutorial-desc').textContent = step.desc;
-        box.querySelector('.tutorial-step-indicator').textContent = `Step ${index + 1} of ${tutorialSteps.length}`;
+        const titleEl = box.querySelector('.tutorial-title');
+        const bodyEl = document.getElementById('tutorial-body') || box.querySelector('.tutorial-body');
+        const indicatorEl = document.getElementById('tutorial-step-indicator') || box.querySelector('.tutorial-step-indicator');
+        const progressEl = document.getElementById('tutorial-progress-bar');
+
+        if (titleEl) titleEl.innerHTML = `<i class="ti ti-info-circle"></i> ${step.title}`;
+        if (bodyEl) bodyEl.textContent = step.body;
+        if (indicatorEl) indicatorEl.textContent = `${index + 1} / ${tutorialSteps.length}`;
+        if (progressEl) progressEl.style.transform = `scaleX(${(index + 1) / tutorialSteps.length})`;
         
-        // Disable prev button if first step
-        const prevBtn = box.querySelector('.tutorial-btn-prev');
+        const prevBtn = document.getElementById('tutorial-btn-prev') || box.querySelector('.tutorial-btn-prev');
         if (prevBtn) {
           prevBtn.disabled = index === 0;
-          prevBtn.style.opacity = index === 0 ? '0.5' : '1';
+          prevBtn.style.opacity = index === 0 ? '0.4' : '1';
         }
         
-        // Change next button to "Finish" if last step
-        const nextBtn = box.querySelector('.tutorial-btn-next');
+        const nextBtn = document.getElementById('tutorial-btn-next') || box.querySelector('.tutorial-btn-next');
         if (nextBtn) {
           nextBtn.textContent = index === tutorialSteps.length - 1 ? 'Finish' : 'Next';
         }
       }
-      
+
+      // Position box immediately and after scroll completes
+      positionTutorialBox(target);
+      setTimeout(() => positionTutorialBox(target), 150);
+      setTimeout(() => positionTutorialBox(target), 350);
+
       const overlay = document.getElementById('tutorial-overlay');
       if (overlay) {
         overlay.classList.add('active');
       }
+    } else {
+      // Target missing, jump to next step
+      nextTutorialStep();
     }
   } catch (e) {
     console.warn("showTutorialStep failed safely:", e);
@@ -4667,6 +4728,18 @@ window.addEventListener('resize', () => {
     console.warn("Resize tutorial layout failed safely:", e);
   }
 });
+window.addEventListener('scroll', () => {
+  try {
+    const overlay = document.getElementById('tutorial-overlay');
+    if (overlay && overlay.classList.contains('active')) {
+      const step = tutorialSteps[currentTutorialStep];
+      if (step) {
+        const target = document.getElementById(step.targetId);
+        if (target) positionTutorialBox(target);
+      }
+    }
+  } catch (e) {}
+}, { passive: true });
 
 // ═══════════ NEW FEATURES: PROFILE, ADJUSTMENTS, YEARLY & EMAIL REPORT ═══════════
 let uploadedAvatarBase64 = null;
@@ -6597,7 +6670,7 @@ async function queryLLMAssistant(userMessage, chatId, language) {
 
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token;
-    const url = window.N8N_WEBHOOK_URL || localStorage.getItem('n8n_webhook_url') || `https://ywkqegaparzgvthaomjr.supabase.co/functions/v1/expense-assistant`;
+    const API_URL = "https://workflow.ccbp.in/webhook/expense-chat";
 
     const payload = {
       "user_id": user.id,
@@ -6607,7 +6680,7 @@ async function queryLLMAssistant(userMessage, chatId, language) {
       "context": context
     };
 
-    const response = await fetch(url, {
+    const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
