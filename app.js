@@ -1288,13 +1288,21 @@ function goBackView() {
 }
 function openModal(id){
   const el = document.getElementById(id);
-  if (el) el.classList.remove('hidden');
+  if (el) {
+    el.classList.remove('hidden');
+    el.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
 }
 function closeModal(id){
   const el = document.getElementById(id);
-  if (el) el.classList.add('hidden');
+  if (el) {
+    el.classList.add('hidden');
+    el.classList.remove('active');
+    document.body.style.overflow = '';
+  }
 }
-['m-tx','m-budget','m-forgot','m-cal'].forEach(id=>{
+['m-tx','m-budget','m-forgot','m-cal','m-adjustment-prompt'].forEach(id=>{
   const el = document.getElementById(id);
   if (el) {
     el.addEventListener('click',function(e){
@@ -7799,3 +7807,25 @@ async function handleSupportFormSubmit(event) {
     }
   }
 }
+
+/* ════════════════════════════════════════════
+   SAFE MOBILE TOUCH & BUTTON FIXES
+   (Replaces broken e.preventDefault() + target.click() loop)
+════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', function() {
+  // Mobile active touch feedback without event hijacking
+  document.addEventListener('touchstart', function(e) {
+    const btn = e.target.closest('button, .btn, .nav-tab, .tab, .fab-add, .clickable, select, a');
+    if (btn) {
+      btn.classList.add('touch-active');
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', function() {
+    document.querySelectorAll('.touch-active').forEach(b => b.classList.remove('touch-active'));
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', function() {
+    document.querySelectorAll('.touch-active').forEach(b => b.classList.remove('touch-active'));
+  }, { passive: true });
+});

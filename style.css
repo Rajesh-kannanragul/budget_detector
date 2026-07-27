@@ -3267,26 +3267,37 @@ body.high-contrast-mode .btn {
 .stg-nav-btn,
 .tx-action-btn,
 .year-btn,
-.cat-pill,
-.m-save,
-.btn-action-pill,
-.fab-add,
-.date-hdr,
-.month-card,
-#btn-profile,
-button,
-a,
-input,
-select {
-  position: relative !important;
-  z-index: 100 !important;
-  pointer-events: auto !important;
-  touch-action: manipulation !important;
-  cursor: pointer !important;
-  -webkit-tap-highlight-color: transparent !important;
+/* ── GLOBAL MOBILE TOUCH & INTERACTION FIXES ── */
+* {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
-/* ── PREVENT DECORATIVE ANIMATIONS & OVERLAYS FROM BLOCKING TOUCHES ── */
+button,
+.btn,
+.nav-tab,
+.tab,
+.fab-add,
+.clickable,
+input,
+select,
+textarea,
+a {
+  touch-action: manipulation !important;
+  cursor: pointer;
+}
+
+/* Instant active visual feedback on mobile tap */
+.btn:active,
+button:active,
+.nav-tab:active,
+.tab:active,
+.touch-active {
+  transform: scale(0.97) !important;
+  transition: transform 0.05s ease !important;
+}
+
+/* ── PREVENT DECORATIVE CANVASES & OVERLAYS FROM BLOCKING TOUCHES ── */
 #wallet-canvas-container,
 #wallet-3d-canvas,
 .card-3d-shine,
@@ -3294,17 +3305,98 @@ select {
 .particle,
 .catch-particle,
 .feat-container-3d,
-.card-3d,
-.coin-anim,
 .loader-circle,
 .loader-circle-inner,
 .wave-hand {
   pointer-events: none !important;
-  animation: none !important;
 }
 
-/* ── CLEAN MOBILE UI & RESPONSIVE IMPROVEMENTS ── */
+/* Interactive 3D Chart Canvas - allow touch panning */
+#asst-3d-canvas-container,
+#asst-3d-chart-canvas {
+  touch-action: pan-y !important;
+  pointer-events: auto !important;
+}
+
+/* ── MODAL TOUCH & Z-INDEX STACKING ── */
+.modal-wrap {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 20000 !important;
+  background: rgba(5, 8, 22, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-wrap.hidden {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.modal-wrap:not(.hidden) {
+  display: flex !important;
+  pointer-events: auto !important;
+}
+
+.modal-dark,
+.modal-light {
+  touch-action: pan-y !important;
+  max-height: 90vh;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav {
+  z-index: 100 !important;
+  position: relative !important;
+}
+
+.tutorial-overlay:not(.active) {
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+.loading-overlay {
+  z-index: 99999 !important;
+}
+
+/* ── PAGE TRANSITION MOBILITY ── */
+.page {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* ── RESPONSIVE MOBILE TOUCH & LAYOUT IMPROVEMENTS ── */
 @media (max-width: 768px) {
+  .page {
+    transition: none !important; /* Disable page animations on mobile for zero flicker */
+  }
+
+  button, 
+  .btn, 
+  .nav-tab, 
+  .tab, 
+  .fab-add {
+    min-height: 44px; /* Accessible tap target height without breaking width */
+  }
+
+  .fab-add {
+    width: 56px !important;
+    height: 56px !important;
+    bottom: 20px !important;
+    right: 20px !important;
+  }
+
+  /* Prevent iOS Safari input focus auto-zoom shift */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+    padding: 12px 14px !important;
+  }
+
   .nav {
     padding: 12px 14px !important;
     flex-direction: column !important;
@@ -3321,6 +3413,7 @@ select {
     overflow-x: auto !important;
     padding: 4px 0 !important;
     -webkit-overflow-scrolling: touch !important;
+    margin: 8px 0 !important;
   }
 
   .nav-tabs {
@@ -3336,6 +3429,7 @@ select {
     padding: 6px 12px !important;
     font-size: 11px !important;
     flex-shrink: 0 !important;
+    min-height: 38px !important;
   }
 
   .container {
@@ -3369,7 +3463,6 @@ select {
     font-size: 20px !important;
   }
 
-  /* Settings grid on mobile */
   #pg-profile .container > div {
     grid-template-columns: 1fr !important;
     gap: 16px !important;
