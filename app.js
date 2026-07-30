@@ -1,6 +1,7 @@
 /* ════════════════════════════════════════════
    CONSTANTS
 ════════════════════════════════════════════ */
+const DEFAULT_N8N_WEBHOOK_URL = 'https://workflow.ccbp.in/webhook/expense-chat';
 let CATS=['Grocery','Rent','Snacks','Education','Travel','Medical','Entertainment','Others'];
 let CC={Grocery:'#2a78d6',Rent:'#4a3aa7',Snacks:'#eda100',Education:'#1baf7a',Travel:'#2d8a2d',Medical:'#e34948',Entertainment:'#e87ba4',Others:'#73726c'};
 const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -5842,9 +5843,16 @@ function renderSettingsAISection() {
 
   if (pSel) pSel.value = localStorage.getItem('expenses_ai_personality') || 'Friendly';
   if (lSel) lSel.value = A.personalization?.preferred_language || localStorage.getItem('expenses_language') || 'English';
-  if (n8nInp) n8nInp.value = localStorage.getItem('expenses_n8n_webhook_url') || 'https://workflow.ccbp.in/webhook/expense-chat';
+  if (n8nInp) n8nInp.value = localStorage.getItem('expenses_n8n_webhook_url') || DEFAULT_N8N_WEBHOOK_URL;
 
   syncVoiceBtnState();
+}
+
+function resetN8nWebhookUrl() {
+  localStorage.removeItem('expenses_n8n_webhook_url');
+  const n8nInp = document.getElementById('stg-n8n-url-inp');
+  if (n8nInp) n8nInp.value = DEFAULT_N8N_WEBHOOK_URL;
+  if (typeof showToast === 'function') showToast('Webhook URL reset to production endpoint.', 'info');
 }
 
 function renderSettingsNotificationsSection() {
@@ -6764,7 +6772,7 @@ async function queryLLMAssistant(userMessage, chatId, language) {
     const storedWebhook = localStorage.getItem('expenses_n8n_webhook_url');
     const API_URL = (storedWebhook && storedWebhook.trim()) 
       ? storedWebhook.trim() 
-      : "https://workflow.ccbp.in/webhook/expense-chat";
+      : DEFAULT_N8N_WEBHOOK_URL;
 
     const payload = {
       "user_id": user.id,
