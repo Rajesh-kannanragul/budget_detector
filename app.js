@@ -5841,9 +5841,16 @@ function renderSettingsAISection() {
   const lSel = document.getElementById('stg-ai-language');
   const n8nInp = document.getElementById('stg-n8n-url-inp');
 
+  let storedWebhook = localStorage.getItem('expenses_n8n_webhook_url');
+  if (storedWebhook && storedWebhook.includes('/webhook-test/')) {
+    console.warn("Auto-correcting test webhook URL in localStorage to Production URL");
+    storedWebhook = storedWebhook.replace('/webhook-test/', '/webhook/');
+    localStorage.setItem('expenses_n8n_webhook_url', storedWebhook);
+  }
+
   if (pSel) pSel.value = localStorage.getItem('expenses_ai_personality') || 'Friendly';
   if (lSel) lSel.value = A.personalization?.preferred_language || localStorage.getItem('expenses_language') || 'English';
-  if (n8nInp) n8nInp.value = localStorage.getItem('expenses_n8n_webhook_url') || DEFAULT_N8N_WEBHOOK_URL;
+  if (n8nInp) n8nInp.value = storedWebhook || DEFAULT_N8N_WEBHOOK_URL;
 
   syncVoiceBtnState();
 }
@@ -6769,10 +6776,24 @@ async function queryLLMAssistant(userMessage, chatId, language) {
     const token = session?.access_token;
 
     // Configurable n8n AI Assistant Webhook URL with fallback to production endpoint
-    const storedWebhook = localStorage.getItem('expenses_n8n_webhook_url');
-    const API_URL = (storedWebhook && storedWebhook.trim()) 
+    let storedWebhook = localStorage.getItem('expenses_n8n_webhook_url');
+    
+    // Auto-fix any test webhook URL stored in localStorage
+    if (storedWebhook && storedWebhook.includes('/webhook-test/')) {
+      console.warn("Auto-correcting test webhook URL in localStorage to Production URL");
+      storedWebhook = storedWebhook.replace('/webhook-test/', '/webhook/');
+      localStorage.setItem('expenses_n8n_webhook_url', storedWebhook);
+    }
+
+    let API_URL = (storedWebhook && storedWebhook.trim()) 
       ? storedWebhook.trim() 
       : DEFAULT_N8N_WEBHOOK_URL;
+
+    // Safety check: force conversion of any /webhook-test/ occurrence to /webhook/
+    if (API_URL.includes('/webhook-test/')) {
+      console.warn("Safety Check: Converting test webhook URL to Production URL.");
+      API_URL = API_URL.replace('/webhook-test/', '/webhook/');
+    }
 
     const payload = {
       "user_id": user.id,
@@ -6782,69 +6803,85 @@ async function queryLLMAssistant(userMessage, chatId, language) {
       "context": context
     };
 
-    console.log("Stored Webhook:", storedWebhook);
-    console.log("Using API URL:", API_URL);
+    // Logging requirement 6: Webhook URL and Complete Payload before fetch
+    console.log("=== Sending AI Chat Request to n8n Webhook ===");
+    console.log("Webhook URL being used:", API_URL);
+    console.log("Complete Payload being sent:", payload);
 
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token || ''}`
-      },
-      body: JSON.stringify(payload)
-    });
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token || ''}`
+        },
+        body: JSON.stringify(payload)
+      });
 
-    console.log("HTTP Status:", response.status);
+      // Logging requirement 7: HTTP Status after request
+      console.log("=== Received n8n Response ===");
+      console.log("HTTP Status:", response.status);
 
-    if (!response.ok) {
-      console.warn("n8n Webhook / Backend Edge Function returned non-200, falling back to Local AI Engine");
+      if (!response.ok) {
+        const errText = await response.text().catch(() => null);
+        console.error("Network / HTTP Error Body:", errText);
+        console.warn("n8n Webhook / Backend Edge Function returned non-200, falling back to Local AI Engine");
+        const localRes = generateLocalSmartAIResponse(userMessage, context);
+        if (localRes && !localRes.output) localRes.output = localRes.summary || "Sorry, no response was returned.";
+        return localRes;
+      }
+
+      const data = await response.json();
+
+      // Logging requirement 7: Response Body
+      console.log("Response Body (JSON):", data);
+
+      // Deep unwrap for various n8n data response structures: Array, n8n item with .json, nested .data, etc.
+      let rawItem = data;
+      if (Array.isArray(data)) {
+        rawItem = data[0];
+      } else if (data?.data) {
+        rawItem = Array.isArray(data.data) ? data.data[0] : data.data;
+      }
+      
+      // Support n8n item wrapper format: [{ json: { reply: "..." } }]
+      const itemData = (rawItem && typeof rawItem === 'object' && rawItem.json) ? rawItem.json : rawItem;
+
+      const aiReply =
+        itemData?.output ??
+        itemData?.reply ??
+        itemData?.response ??
+        itemData?.message ??
+        itemData?.text ??
+        itemData?.summary ??
+        data?.output ??
+        data?.reply ??
+        data?.response ??
+        data?.message ??
+        data?.text ??
+        (typeof itemData === 'string' ? itemData : null) ??
+        (typeof rawItem === 'string' ? rawItem : null) ??
+        "Sorry, no response was returned.";
+
+      if (data.error || itemData?.error || (typeof aiReply === 'string' && aiReply.includes('high demand'))) {
+        console.warn("High demand / error reported by LLM backend, switching to Local AI Engine");
+        const localRes = generateLocalSmartAIResponse(userMessage, context);
+        if (localRes && !localRes.output) localRes.output = localRes.summary || "Sorry, no response was returned.";
+        return localRes;
+      }
+
+      return {
+        ...(typeof itemData === 'object' && itemData !== null ? itemData : {}),
+        output: aiReply
+      };
+    } catch (err) {
+      // Logging requirement 7: Any fetch or network errors
+      console.error("Fetch or Network Error during n8n Webhook call:", err);
+      console.warn("AI Assistant fallback to Local Intelligence Engine:", err);
       const localRes = generateLocalSmartAIResponse(userMessage, context);
       if (localRes && !localRes.output) localRes.output = localRes.summary || "Sorry, no response was returned.";
       return localRes;
     }
-
-    const data = await response.json();
-
-    console.log("Raw n8n Response:", data);
-    
-    // Deep unwrap for various n8n data response structures: Array, n8n item with .json, nested .data, etc.
-    let rawItem = data;
-    if (Array.isArray(data)) {
-      rawItem = data[0];
-    } else if (data?.data) {
-      rawItem = Array.isArray(data.data) ? data.data[0] : data.data;
-    }
-    
-    // Support n8n item wrapper format: [{ json: { reply: "..." } }]
-    const itemData = (rawItem && typeof rawItem === 'object' && rawItem.json) ? rawItem.json : rawItem;
-
-    const aiReply =
-      itemData?.output ??
-      itemData?.reply ??
-      itemData?.response ??
-      itemData?.message ??
-      itemData?.text ??
-      itemData?.summary ??
-      data?.output ??
-      data?.reply ??
-      data?.response ??
-      data?.message ??
-      data?.text ??
-      (typeof itemData === 'string' ? itemData : null) ??
-      (typeof rawItem === 'string' ? rawItem : null) ??
-      "Sorry, no response was returned.";
-
-    if (data.error || itemData?.error || (typeof aiReply === 'string' && aiReply.includes('high demand'))) {
-      console.warn("High demand / error reported by LLM backend, switching to Local AI Engine");
-      const localRes = generateLocalSmartAIResponse(userMessage, context);
-      if (localRes && !localRes.output) localRes.output = localRes.summary || "Sorry, no response was returned.";
-      return localRes;
-    }
-
-    return {
-      ...(typeof itemData === 'object' && itemData !== null ? itemData : {}),
-      output: aiReply
-    };
   } catch (err) {
     console.warn("AI Assistant fallback to Local Intelligence Engine:", err);
     const localRes = generateLocalSmartAIResponse(userMessage, context);
