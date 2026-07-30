@@ -1488,37 +1488,62 @@ async function loadUserAndGo(user){
   showLoad('Loading your data…');
   A.user=user;
   A.cache={budgets:{},transactions:{}};
-  // Get profile name
-  if(A.sb){
-    const {data}=await A.sb.from('profiles').select('full_name, avatar_url, phone').eq('id',user.id).single();
-    let profile = data;
-    if (!profile || !profile.full_name) {
-      const defaultName = user.email ? user.email.split('@')[0] : 'User';
-      const currentAvatar = profile?.avatar_url || null;
-      const currentPhone = profile?.phone || null;
-      
-      const updates = {
-        id: user.id,
-        full_name: defaultName,
-        avatar_url: currentAvatar,
-        phone: currentPhone,
-        updated_at: new Date()
-      };
-      
-      try {
-        await A.sb.from('profiles').upsert(updates);
-      } catch (e) {
-        console.error("Failed to auto-upsert default profile name:", e);
-      }
-      
-      profile = {
-        full_name: defaultName,
-        avatar_url: currentAvatar,
-        phone: currentPhone
-      };
-    }
-    A.profile=profile;
+  
+  const localAvatar = user.id ? localStorage.getItem('expenseshot_avatar_' + user.id) : null;
+  const localProfileStr = user.id ? localStorage.getItem('expenseshot_profile_' + user.id) : null;
+  let localProfile = null;
+  if (localProfileStr) {
+    try { localProfile = JSON.parse(localProfileStr); } catch(e){}
   }
+
+  // Get profile name & avatar from Supabase DB or local cache
+  if(A.sb){
+    try {
+      const {data}=await A.sb.from('profiles').select('full_name, avatar_url, phone').eq('id',user.id).single();
+      let profile = data;
+      if (!profile || !profile.full_name) {
+        const defaultName = user.email ? user.email.split('@')[0] : 'User';
+        const currentAvatar = profile?.avatar_url || localAvatar || null;
+        const currentPhone = profile?.phone || localProfile?.phone || null;
+        
+        const updates = {
+          id: user.id,
+          full_name: defaultName,
+          avatar_url: currentAvatar,
+          phone: currentPhone,
+          updated_at: new Date()
+        };
+        
+        try {
+          await A.sb.from('profiles').upsert(updates);
+        } catch (e) {
+          console.error("Failed to auto-upsert default profile name:", e);
+        }
+        
+        profile = {
+          full_name: defaultName,
+          avatar_url: currentAvatar,
+          phone: currentPhone
+        };
+      }
+      if (!profile.avatar_url && localAvatar) {
+        profile.avatar_url = localAvatar;
+      }
+      A.profile=profile;
+    } catch(e) {
+      A.profile = localProfile || { full_name: user.email ? user.email.split('@')[0] : 'User', avatar_url: localAvatar };
+    }
+  } else {
+    A.profile = localProfile || { full_name: user.email ? user.email.split('@')[0] : 'User', avatar_url: localAvatar };
+  }
+
+  if (user.id && A.profile) {
+    localStorage.setItem('expenseshot_profile_' + user.id, JSON.stringify(A.profile));
+    if (A.profile.avatar_url) localStorage.setItem('expenseshot_avatar_' + user.id, A.profile.avatar_url);
+  }
+
+  updateAllAvatarDisplays();
+
   const lockEl = document.getElementById('auth-lock-svg');
   if (lockEl) {
     lockEl.classList.add('unlocked');
@@ -1756,15 +1781,17 @@ async function addTxDB(y,m,day,amount,cat,desc,time){
     if(!A.cache.transactions[cacheKey(y,m)][day])A.cache.transactions[cacheKey(y,m)][day]=[];
     const id='local-'+Date.now();
     A.cache.transactions[cacheKey(y,m)][day].push({id,amount,cat,desc,time});
+    setTimeout(() => checkAndNotifyAlert(y, m), 100);
     return {id};
   }
   const {data,error}=await A.sb.from('transactions').insert({
     user_id:uid(),year:y,month:m,day,amount,category:cat,description:desc,tx_time:time
   }).select().single();
+  setTimeout(() => checkAndNotifyAlert(y, m), 100);
   return data;
 }
 
-async function updateTxDB(id,amount,cat,desc,time){
+async function updateTxDB(id,amount,cat,desc,time,y,m){
   // Invalidate ALL caches
   A.cache.transactions={};
   if(!A.sb||!uid()||id.startsWith('local-')){
@@ -1772,6 +1799,7 @@ async function updateTxDB(id,amount,cat,desc,time){
     return;
   }
   await A.sb.from('transactions').update({amount,category:cat,description:desc,tx_time:time}).eq('id',id);
+  if(y!==undefined && m!==undefined) setTimeout(() => checkAndNotifyAlert(y, m), 100);
 }
 
 async function deleteTxDB(id){
@@ -2116,6 +2144,32 @@ function formatLastLoginTime(isoString) {
   }
 }
 
+function updateAllAvatarDisplays() {
+  const avatarUrl = A.profile?.avatar_url || (A.user?.id ? localStorage.getItem('expenseshot_avatar_' + A.user.id) : null);
+  
+  const targets = [
+    { imgId: 'dash-avatar-img', placeholderId: 'dash-avatar-placeholder' },
+    { imgId: 'profile-avatar-img', placeholderId: 'profile-avatar-placeholder' },
+    { imgId: 'onb-avatar-img', placeholderId: 'onb-avatar-placeholder' }
+  ];
+
+  targets.forEach(({ imgId, placeholderId }) => {
+    const imgEl = document.getElementById(imgId);
+    const phEl = document.getElementById(placeholderId);
+    if (imgEl && phEl) {
+      if (avatarUrl) {
+        imgEl.src = avatarUrl;
+        imgEl.style.display = 'block';
+        phEl.style.display = 'none';
+      } else {
+        imgEl.src = '';
+        imgEl.style.display = 'none';
+        phEl.style.display = 'block';
+      }
+    }
+  });
+}
+
 function updateDashboardProfileDisplay() {
   const nameEl = document.getElementById('dash-name');
   if (nameEl) {
@@ -2128,18 +2182,7 @@ function updateDashboardProfileDisplay() {
     lastLoginEl.textContent = '🕒 Last Login: ' + formatLastLoginTime(lastTime);
   }
   
-  const dashImg = document.getElementById('dash-avatar-img');
-  const dashPlaceholder = document.getElementById('dash-avatar-placeholder');
-  if (dashImg && dashPlaceholder) {
-    if (A.profile?.avatar_url) {
-      dashImg.src = A.profile.avatar_url;
-      dashImg.style.display = 'block';
-      dashPlaceholder.style.display = 'none';
-    } else {
-      dashImg.style.display = 'none';
-      dashPlaceholder.style.display = 'block';
-    }
-  }
+  updateAllAvatarDisplays();
 }
 
 async function renderDash(){
@@ -3387,8 +3430,7 @@ async function checkAndNotifyAlert(y,m){
 
     const alertMsg = `${tierPrefix}! You've spent ${pctOver.toFixed(1)}% over your ${periodLabel} limit (₹${Math.round(over).toLocaleString()} extra).`;
 
-    // Note: Client-side alert sending is now replaced by Supabase Database Webhooks on the transactions table for improved reliability and security.
-    /*
+    // Insert audit record into alert_logs table
     try{
       await A.sb.from('alert_logs').insert({
         user_id: uid(),
@@ -3401,6 +3443,7 @@ async function checkAndNotifyAlert(y,m){
       console.warn('Alert log insert failed (non-blocking):',e);
     }
 
+    // Invoke Supabase Edge Function to send real-time alert email
     try{
       await A.sb.functions.invoke('send-budget-alert',{
         body:{
@@ -3423,7 +3466,6 @@ async function checkAndNotifyAlert(y,m){
     }catch(e){
       console.warn('Email notification (non-blocking):',e.message);
     }
-    */
   }
 }
 
@@ -4776,28 +4818,71 @@ function showProfileModal() {
 function handleAvatarUpload(event) {
   const file = event.target.files[0];
   const err = document.getElementById('profile-avatar-err');
-  err.textContent = '';
+  if (err) err.textContent = '';
   
   if (!file) return;
   
-  // Check file size (max 1 MB = 1048576 bytes)
-  if (file.size > 1048576) {
-    err.textContent = "Maximum photo size is 1 MB.";
-    event.target.value = ''; // Reset input
+  if (file.size > 10 * 1024 * 1024) {
+    if (err) err.textContent = "Maximum photo size is 10 MB.";
+    event.target.value = '';
     return;
   }
   
   const reader = new FileReader();
   reader.onload = function(e) {
-    const base64Str = e.target.result;
-    uploadedAvatarBase64 = base64Str;
-    
-    // Update preview dynamically
-    const img = document.getElementById('profile-avatar-img');
-    const placeholder = document.getElementById('profile-avatar-placeholder');
-    img.src = base64Str;
-    img.style.display = 'block';
-    placeholder.style.display = 'none';
+    const rawImg = new Image();
+    rawImg.onload = function() {
+      const canvas = document.createElement('canvas');
+      const maxDim = 256;
+      let width = rawImg.width;
+      let height = rawImg.height;
+      if (width > height) {
+        if (width > maxDim) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        }
+      } else {
+        if (height > maxDim) {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(rawImg, 0, 0, width, height);
+      const base64Str = canvas.toDataURL('image/jpeg', 0.88);
+
+      uploadedAvatarBase64 = base64Str;
+      A.profile = A.profile || {};
+      A.profile.avatar_url = base64Str;
+
+      if (A.user?.id) {
+        localStorage.setItem('expenseshot_avatar_' + A.user.id, base64Str);
+        localStorage.setItem('expenseshot_profile_' + A.user.id, JSON.stringify(A.profile));
+      }
+
+      updateAllAvatarDisplays();
+
+      if (A.sb && uid()) {
+        A.sb.from('profiles').upsert({
+          id: uid(),
+          full_name: A.profile.full_name || '',
+          avatar_url: base64Str,
+          updated_at: new Date()
+        }, { onConflict: 'id' }).then(({ error }) => {
+          if (error) console.error("Auto-sync avatar error:", error);
+        });
+      }
+
+      if (typeof showToast === 'function') {
+        showToast("Profile photo updated successfully!", "success");
+      }
+    };
+    rawImg.onerror = function() {
+      if (err) err.textContent = "Failed to process image file.";
+    };
+    rawImg.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
@@ -4821,7 +4906,7 @@ async function saveProfileChanges() {
   showLoad('Saving profile changes...');
   
   try {
-    const avatarUrl = uploadedAvatarBase64 || A.profile?.avatar_url || null;
+    const avatarUrl = uploadedAvatarBase64 || A.profile?.avatar_url || (A.user?.id ? localStorage.getItem('expenseshot_avatar_' + A.user.id) : null);
     const updates = {
       id: A.user.id,
       full_name: username,
@@ -4830,31 +4915,35 @@ async function saveProfileChanges() {
       created_at: A.profile?.created_at || new Date()
     };
     
-    const { error } = await A.sb.from('profiles').upsert(updates);
-    
-    if (error) {
-      err.textContent = "Database save failed: " + error.message;
-    } else {
-      // Save local storage AI configuration
-      localStorage.setItem('expenses_voice_output', document.getElementById('profile-voice-output').checked ? 'true' : 'false');
-
-      // Reload profile cache
-      A.profile = { full_name: username, phone: phone, avatar_url: avatarUrl };
-      
-      // Update dashboard displays dynamically
-      updateDashboardProfileDisplay();
-      
-      ok.textContent = "Profile updated successfully!";
-      ok.style.display = 'block';
-      
-      setTimeout(() => {
-        showDashboardView();
-      }, 1000);
+    A.profile = { full_name: username, phone: phone, avatar_url: avatarUrl };
+    if (A.user?.id) {
+      localStorage.setItem('expenseshot_profile_' + A.user.id, JSON.stringify(A.profile));
+      if (avatarUrl) localStorage.setItem('expenseshot_avatar_' + A.user.id, avatarUrl);
     }
-  } catch (e) {
-    err.textContent = "Unexpected error: " + e.message;
-  } finally {
+
+    if (A.sb) {
+      const { error } = await A.sb.from('profiles').upsert(updates);
+      if (error) console.error("Failed to save profile to Supabase:", error);
+    }
+    
+    const voiceCheck = document.getElementById('profile-voice-output');
+    if (voiceCheck) {
+      localStorage.setItem('expenses_voice_output', voiceCheck.checked ? 'true' : 'false');
+    }
+
+    updateAllAvatarDisplays();
+    updateDashboardProfileDisplay();
+    
     hideLoad();
+    ok.textContent = "Profile updated successfully!";
+    ok.style.display = 'block';
+    
+    setTimeout(() => {
+      showDashboardView();
+    }, 1000);
+  } catch (e) {
+    hideLoad();
+    err.textContent = "Unexpected error: " + e.message;
   }
 }
 
@@ -5350,9 +5439,6 @@ function updateProfileBudgetCardDisplay() {
 }
 
 function showProfileView() {
-  uploadedAvatarBase64 = null;
-  
-  uploadedAvatarBase64 = null;
   const avatarErr = document.getElementById('profile-avatar-err');
   if (avatarErr) avatarErr.textContent = '';
   
@@ -5378,21 +5464,8 @@ function showProfileView() {
   if (cityInp) cityInp.value = A.personalization?.city || '';
   if (timezoneSel) timezoneSel.value = localStorage.getItem('expenses_timezone') || 'Asia/Kolkata';
   
-  // Avatar preview
-  const img = document.getElementById('profile-avatar-img');
-  const placeholder = document.getElementById('profile-avatar-placeholder');
-  
-  if (img && placeholder) {
-    if (A.profile?.avatar_url) {
-      img.src = A.profile.avatar_url;
-      img.style.display = 'block';
-      placeholder.style.display = 'none';
-    } else {
-      img.src = '';
-      img.style.display = 'none';
-      placeholder.style.display = 'block';
-    }
-  }
+  // Update avatar display across all elements
+  updateAllAvatarDisplays();
   
   // 2. Render Smart Personalization Section
   renderSettingsPersonalizationSection();
@@ -5765,9 +5838,11 @@ function removeCustomCategory(name) {
 function renderSettingsAISection() {
   const pSel = document.getElementById('stg-ai-personality');
   const lSel = document.getElementById('stg-ai-language');
+  const n8nInp = document.getElementById('stg-n8n-url-inp');
 
   if (pSel) pSel.value = localStorage.getItem('expenses_ai_personality') || 'Friendly';
   if (lSel) lSel.value = A.personalization?.preferred_language || localStorage.getItem('expenses_language') || 'English';
+  if (n8nInp) n8nInp.value = localStorage.getItem('expenses_n8n_webhook_url') || 'https://workflow.ccbp.in/webhook/expense-chat';
 
   syncVoiceBtnState();
 }
@@ -5981,19 +6056,32 @@ async function saveSettingsChanges() {
       }
     }
 
-    // 3. Save profile & personalization directly to Supabase Cloud Database Table
+    // 3. Save profile & personalization directly to Supabase Cloud Database Table & Local Storage
+    const avatarUrl = uploadedAvatarBase64 || A.profile?.avatar_url || (A.user?.id ? localStorage.getItem('expenseshot_avatar_' + A.user.id) : null);
+
+    A.profile = {
+      ...(A.profile || {}),
+      full_name: fullName || A.profile?.full_name,
+      phone: phone || A.profile?.phone,
+      avatar_url: avatarUrl
+    };
+
+    if (A.user?.id) {
+      localStorage.setItem('expenseshot_profile_' + A.user.id, JSON.stringify(A.profile));
+      if (avatarUrl) localStorage.setItem('expenseshot_avatar_' + A.user.id, avatarUrl);
+    }
+
     if (A.sb && uid()) {
       const updates = {
         id: uid(),
         full_name: fullName,
         phone: phone,
+        avatar_url: avatarUrl,
         personalization: A.personalization,
         updated_at: new Date()
       };
-      if (uploadedAvatarBase64) updates.avatar_url = uploadedAvatarBase64;
 
       await A.sb.from('profiles').upsert(updates, { onConflict: 'id' });
-      A.profile = { ...A.profile, ...updates };
 
       // Also update user auth metadata
       await A.sb.auth.updateUser({
@@ -6001,6 +6089,7 @@ async function saveSettingsChanges() {
       });
     }
 
+    updateAllAvatarDisplays();
     triggerConfetti();
     showToast("All settings saved & synced successfully!", "success");
     renderDash();
@@ -6670,7 +6759,12 @@ async function queryLLMAssistant(userMessage, chatId, language) {
 
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token;
-    const API_URL = "https://workflow.ccbp.in/webhook/expense-chat";
+
+    // Configurable n8n AI Assistant Webhook URL with fallback to production endpoint
+    const storedWebhook = localStorage.getItem('expenses_n8n_webhook_url');
+    const API_URL = (storedWebhook && storedWebhook.trim()) 
+      ? storedWebhook.trim() 
+      : "https://workflow.ccbp.in/webhook/expense-chat";
 
     const payload = {
       "user_id": user.id,
@@ -6679,6 +6773,9 @@ async function queryLLMAssistant(userMessage, chatId, language) {
       "language": selectedLanguage,
       "context": context
     };
+
+    console.log("Stored Webhook:", storedWebhook);
+    console.log("Using API URL:", API_URL);
 
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -6689,20 +6786,62 @@ async function queryLLMAssistant(userMessage, chatId, language) {
       body: JSON.stringify(payload)
     });
 
+    console.log("HTTP Status:", response.status);
+
     if (!response.ok) {
-      console.warn("Backend Edge Function returned non-200, falling back to Local AI Engine");
-      return generateLocalSmartAIResponse(userMessage, context);
+      console.warn("n8n Webhook / Backend Edge Function returned non-200, falling back to Local AI Engine");
+      const localRes = generateLocalSmartAIResponse(userMessage, context);
+      if (localRes && !localRes.output) localRes.output = localRes.summary || "Sorry, no response was returned.";
+      return localRes;
     }
 
     const data = await response.json();
-    if (data.error || (data.message && data.message.includes('high demand'))) {
-      console.warn("High demand / error reported by LLM backend, switching to Local AI Engine");
-      return generateLocalSmartAIResponse(userMessage, context);
+
+    console.log("Raw n8n Response:", data);
+    
+    // Deep unwrap for various n8n data response structures: Array, n8n item with .json, nested .data, etc.
+    let rawItem = data;
+    if (Array.isArray(data)) {
+      rawItem = data[0];
+    } else if (data?.data) {
+      rawItem = Array.isArray(data.data) ? data.data[0] : data.data;
     }
-    return data;
+    
+    // Support n8n item wrapper format: [{ json: { reply: "..." } }]
+    const itemData = (rawItem && typeof rawItem === 'object' && rawItem.json) ? rawItem.json : rawItem;
+
+    const aiReply =
+      itemData?.output ??
+      itemData?.reply ??
+      itemData?.response ??
+      itemData?.message ??
+      itemData?.text ??
+      itemData?.summary ??
+      data?.output ??
+      data?.reply ??
+      data?.response ??
+      data?.message ??
+      data?.text ??
+      (typeof itemData === 'string' ? itemData : null) ??
+      (typeof rawItem === 'string' ? rawItem : null) ??
+      "Sorry, no response was returned.";
+
+    if (data.error || itemData?.error || (typeof aiReply === 'string' && aiReply.includes('high demand'))) {
+      console.warn("High demand / error reported by LLM backend, switching to Local AI Engine");
+      const localRes = generateLocalSmartAIResponse(userMessage, context);
+      if (localRes && !localRes.output) localRes.output = localRes.summary || "Sorry, no response was returned.";
+      return localRes;
+    }
+
+    return {
+      ...(typeof itemData === 'object' && itemData !== null ? itemData : {}),
+      output: aiReply
+    };
   } catch (err) {
     console.warn("AI Assistant fallback to Local Intelligence Engine:", err);
-    return generateLocalSmartAIResponse(userMessage, context);
+    const localRes = generateLocalSmartAIResponse(userMessage, context);
+    if (localRes && !localRes.output) localRes.output = localRes.summary || "Sorry, no response was returned.";
+    return localRes;
   }
 }
 
@@ -6890,6 +7029,20 @@ function sendAsstMessage() {
       chatLog.removeChild(loader);
     }
 
+    const rawItem = Array.isArray(data) ? data[0] : (data?.data && Array.isArray(data.data) ? data.data[0] : (data?.data && typeof data.data === 'object' ? data.data : data));
+
+    const aiReply =
+      rawItem?.output ??
+      data?.output ??
+      (typeof response !== 'undefined' ? response.data?.output : undefined) ??
+      rawItem?.summary ??
+      rawItem?.reply ??
+      rawItem?.response ??
+      rawItem?.message ??
+      rawItem?.text ??
+      (typeof rawItem === 'string' ? rawItem : null) ??
+      "Sorry, no response was returned.";
+
     let statusColor = '#10b981';
     if (data.status === 'warning' || data.riskLevel === 'Medium' || data.decision === 'CAUTION') statusColor = '#f59e0b';
     if (data.status === 'error' || data.riskLevel === 'High' || data.riskLevel === 'Critical' || data.decision === 'NOT_RECOMMENDED') statusColor = '#ef4444';
@@ -6929,11 +7082,11 @@ function sendAsstMessage() {
             ${data.decision || data.riskLevel || data.status || 'Success'}
           </span>
         </div>
-        <p style="font-size:13px; color:#fff; line-height:1.4; margin:0; font-weight:500;">${data.summary}</p>
+        <p style="font-size:13px; color:#fff; line-height:1.4; margin:0; font-weight:500;">${aiReply}</p>
         ${data.reason ? `<p style="font-size:12px; color:#94a3b8; line-height:1.4; margin:0; padding-left:10px; border-left:2px solid rgba(255,255,255,0.15); font-style:italic;">${data.reason}</p>` : ''}
-        <div style="background:${recBg}; border-left:4px solid ${recBorder}; padding:10px 12px; border-radius:8px; font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;">
+        ${data.recommendation ? `<div style="background:${recBg}; border-left:4px solid ${recBorder}; padding:10px 12px; border-radius:8px; font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;">
           <strong style="color:#fff">Recommendation:</strong> ${data.recommendation}
-        </div>
+        </div>` : ''}
         ${data.nextActions && data.nextActions.length > 0 ? `
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; border-top:1px solid rgba(255,255,255,0.05); padding-top:10px;">
           ${data.nextActions.map(action => `
@@ -6947,7 +7100,7 @@ function sendAsstMessage() {
     chatLog.appendChild(botMsg);
     chatLog.scrollTop = chatLog.scrollHeight;
 
-    const speechText = `${data.summary}. Recommendation is: ${data.recommendation}`;
+    const speechText = data.recommendation ? `${aiReply}. Recommendation is: ${data.recommendation}` : aiReply;
     generateVoiceOutput(speechText);
 
     // Automatically trigger visual charts if relevant to budget or spending

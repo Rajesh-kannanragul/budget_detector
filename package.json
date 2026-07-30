@@ -1,0 +1,12 @@
+{
+  "name": "budget-detector",
+  "version": "1.0.0",
+  "description": "Vanilla JS UPI Expense Tracker with Supabase Backend & Analytics",
+  "main": "index.html",
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  }
+}
